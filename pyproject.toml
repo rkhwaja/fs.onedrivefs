@@ -3,7 +3,7 @@ name = "fs.onedrivefs"
 version = "3.0.0"
 description = "Pyfilesystem2 implementation for OneDrive using Microsoft Graph API"
 maintainers = [
-	{ name = "Rehan KHwaja", email = "rehan@khwaja.name" }
+	{ name = "Rehan Khwaja", email = "rehan@khwaja.name" }
 ]
 keywords = ["filesystem", "Pyfilesystem2", "onedrive"]
 readme = "README.md"
