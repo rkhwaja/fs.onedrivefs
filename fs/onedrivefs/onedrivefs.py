@@ -14,6 +14,7 @@ from fs.subfs import SubFS
 from fs.time import datetime_to_epoch, epoch_to_datetime
 
 import sys
+
 sys.modules['qh3'] = None
 sys.modules['urllib3.contrib.hface.protocols.http3._qh3'] = None
 
@@ -32,25 +33,30 @@ OAuth2Session.__bases__ = (Session,)
 
 OAuth2Session.post = lambda self, *args, **kwargs: self.request('POST', *args, **kwargs)
 
+
 def _ParseDateTime(dt):
 	try:
 		return datetime.strptime(dt, '%Y-%m-%dT%H:%M:%S.%fZ')
 	except ValueError:
 		return datetime.strptime(dt, '%Y-%m-%dT%H:%M:%SZ')
 
+
 def _FormatDateTime(dt):
 	return dt.astimezone(timezone.utc).replace(tzinfo=None).isoformat() + 'Z'
+
 
 def _UpdateDict(dict_, sourceKey, targetKey, processFn=None):
 	if sourceKey in dict_:
 		return {targetKey: processFn(dict_[sourceKey]) if processFn is not None else dict_[sourceKey]}
 	return {}
 
+
 def _HandleError(response):
 	# https://docs.microsoft.com/en-us/onedrive/developer/rest-api/concepts/errors
 	if response.ok is False:
 		_log.error(f'Response text: {response.text}')
 	response.raise_for_status()
+
 
 class _UploadOnClose(BytesIO):
 	def __init__(self, session, path, itemId, mode):
@@ -79,9 +85,9 @@ class _UploadOnClose(BytesIO):
 		# BytesIO.truncate works as needed except if truncating to longer than the existing size
 		originalSize = len(self.getvalue())
 		super().truncate(size)
-		if size is None: # Bytes.truncate works fine for this case
+		if size is None:  # Bytes.truncate works fine for this case
 			return len(self.getvalue())
-		if size <= originalSize: # BytesIO.truncate works fine for this case
+		if size <= originalSize:  # BytesIO.truncate works fine for this case
 			return len(self.getvalue())
 		# this is the behavior of native files and is specified by pyfilesystem2
 		self.write(b'\0' * (size - originalSize))
@@ -121,7 +127,7 @@ class _UploadOnClose(BytesIO):
 		while bytesSent < size:
 			# data size should be a multiple of 320 KiB
 			length = min(320 * 1024, size - bytesSent)
-			dataToSend = self.getvalue()[bytesSent:bytesSent + length]
+			dataToSend = self.getvalue()[bytesSent : bytesSent + length]
 			assert len(dataToSend) == length
 			headers = {'content-range': f'bytes {bytesSent}-{bytesSent + length - 1}/{size}'}
 			response = self.session.put(uploadUrl, data=dataToSend, headers=headers)
@@ -149,7 +155,7 @@ class _UploadOnClose(BytesIO):
 					response.raise_for_status()
 				else:
 					self._ResumableUpload(parentId, filename)
-			elif len(self.getvalue()) < SIMPLE_UPLOAD_LIMIT: # upload a new version
+			elif len(self.getvalue()) < SIMPLE_UPLOAD_LIMIT:  # upload a new version
 				response = self.session.put_item(self.itemId, '/content', data=self.getvalue())
 				# workaround for possible OneDrive bug
 				if response.status_code == codes.conflict:
@@ -160,8 +166,9 @@ class _UploadOnClose(BytesIO):
 				self._ResumableUpload(parentId, filename)
 		self._closed = True
 
+
 class SubOneDriveFS(SubFS):
-	def download_as_format(self, path, output_file, format, **options): # noqa: A002
+	def download_as_format(self, path, output_file, format, **options):  # noqa: A002
 		fs, pathDelegate = self.delegate_path(path)
 		return fs.download_as_format(pathDelegate, output_file, format, **options)
 
@@ -173,6 +180,7 @@ class SubOneDriveFS(SubFS):
 
 	def update_subscription(self, id_, expiration_date_time):
 		return self.delegate_fs().update_subscription(id_, expiration_date_time)
+
 
 class OneDriveSession:
 	def __init__(self, drive_root, session: Session):
@@ -201,7 +209,7 @@ class OneDriveSession:
 
 	def path_url(self, path, extra):
 		# the path must start with '/'
-		if path in {'/', ''}: # special handling for the root directory
+		if path in {'/', ''}:  # special handling for the root directory
 			return f'{self._drive_root}/root{extra}'
 		if extra != '':
 			extra = ':' + extra
@@ -234,6 +242,7 @@ class OneDriveSession:
 	def delete_item(self, path, extra='', **kwargs):
 		return self.delete(self.item_url(path, extra), **kwargs)
 
+
 class OneDriveFS(FS):
 	subfs_class = SubOneDriveFS
 	_service_root = 'https://graph.microsoft.com/v1.0'
@@ -244,7 +253,6 @@ class OneDriveFS(FS):
 		self.set_drive(**kwargs)
 
 		if session is None:
-
 			auto_refresh_kwargs = {'client_id': clientId}
 			if clientSecret is not None:
 				auto_refresh_kwargs['client_secret'] = clientSecret
@@ -257,19 +265,16 @@ class OneDriveFS(FS):
 				token_updater=SaveToken,
 			)
 
-		self.session = OneDriveSession(
-			drive_root=self._drive_root,
-			session=session
-		)
+		self.session = OneDriveSession(drive_root=self._drive_root, session=session)
 
 		self._meta = {
 			'case_insensitive': True,
 			'invalid_path_chars': ':\0\\',
-			'max_path_length': None, # don't know what the limit is
-			'max_sys_path_length': None, # there's no syspath
+			'max_path_length': None,  # don't know what the limit is
+			'max_sys_path_length': None,  # there's no syspath
 			'network': True,
 			'read_only': False,
-			'supports_rename': False # since we don't have a syspath...
+			'supports_rename': False,  # since we don't have a syspath...
 		}
 
 	def __repr__(self):
@@ -283,21 +288,21 @@ class OneDriveFS(FS):
 			# Documentation for the MS Graph File API here:
 			# https://docs.microsoft.com/en-us/graph/api/resources/onedrive
 			if driveId:
-				self._resource_root = f'drives/{driveId}'        # a specific drive ID
+				self._resource_root = f'drives/{driveId}'  # a specific drive ID
 			elif userId:
-				self._resource_root = f'users/{userId}/drive'    # a specific user's drive
+				self._resource_root = f'users/{userId}/drive'  # a specific user's drive
 			elif groupId:
 				self._resource_root = f'groups/{groupId}/drive'  # default document library of a specific group
 			elif siteId:
-				self._resource_root = f'sites/{siteId}/drive'    # default document library of a SharePoint site
+				self._resource_root = f'sites/{siteId}/drive'  # default document library of a SharePoint site
 			else:
-				self._resource_root = 'me/drive'                 # default - the logged in user's drive
+				self._resource_root = 'me/drive'  # default - the logged in user's drive
 
 			_log.debug(f'Drive set to {self._resource_root}')
 
 			self._drive_root = f'{self._service_root}/{self._resource_root}'
 
-	def download_as_format(self, path, output_file, format, **options): # noqa: A002
+	def download_as_format(self, path, output_file, format, **options):  # noqa: A002
 		_log.info(f'download_as_format({path}, {output_file}, {format}, {options})')
 		with self._lock:
 			path = self.validatepath(path)
@@ -318,14 +323,14 @@ class OneDriveFS(FS):
 		_log.info(f'create_subscription({notification_url}, {expiration_date_time}, {client_state})')
 		with self._lock:
 			payload = {
-				'changeType': 'updated', # OneDrive only supports updated
+				'changeType': 'updated',  # OneDrive only supports updated
 				'notificationUrl': notification_url,
 				'resource': f'/{self._resource_root}/root',
 				'expirationDateTime': _FormatDateTime(expiration_date_time),
-				'clientState': client_state
+				'clientState': client_state,
 			}
 			response = self.session.post(f'{self._service_root}/subscriptions', json=payload)
-			_HandleError(response) # this is backup, if actual errors are thrown from here we should respond to them individually, e.g. if validation fails
+			_HandleError(response)  # this is backup, if actual errors are thrown from here we should respond to them individually, e.g. if validation fails
 			assert response.status_code == codes.created, 'Expected 201 Created response'
 			subscription = response.json()
 			assert subscription['changeType'] == payload['changeType']
@@ -340,14 +345,14 @@ class OneDriveFS(FS):
 		_log.info(f'delete_subscription({id_})')
 		with self._lock:
 			response = self.session.delete(f'{self._service_root}/subscriptions/{id_}')
-			response.raise_for_status() # this is backup, if actual errors are thrown from here we should respond to them individually, e.g. if validation fails
+			response.raise_for_status()  # this is backup, if actual errors are thrown from here we should respond to them individually, e.g. if validation fails
 			assert response.status_code == codes.no_content, 'Expected 204 No content'
 
 	def update_subscription(self, id_, expiration_date_time):
 		_log.info(f'update_subscription({id_}, {expiration_date_time})')
 		with self._lock:
 			response = self.session.patch(f'{self._service_root}/subscriptions/{id_}', json={'expirationDateTime': _FormatDateTime(expiration_date_time)})
-			response.raise_for_status() # this is backup, if actual errors are thrown from here we should respond to them individually, e.g. if validation fails
+			response.raise_for_status()  # this is backup, if actual errors are thrown from here we should respond to them individually, e.g. if validation fails
 			assert response.status_code == codes.ok, 'Expected 200 OK'
 			subscription = response.json()
 			assert subscription['id'] == id_
@@ -363,17 +368,14 @@ class OneDriveFS(FS):
 				'is_dir': 'folder' in item,
 			},
 			'details': {
-				'accessed': None, # not supported by OneDrive
+				'accessed': None,  # not supported by OneDrive
 				'created': datetime_to_epoch(_ParseDateTime(item['createdDateTime'])),
-				'metadata_changed': None, # not supported by OneDrive
+				'metadata_changed': None,  # not supported by OneDrive
 				'modified': datetime_to_epoch(_ParseDateTime(item['lastModifiedDateTime'])),
 				'size': item['size'],
 				'type': ResourceType.directory if 'folder' in item else ResourceType.file,
 			},
-			'file_system_info': {
-				'client_created': datetime_to_epoch(_ParseDateTime(item['fileSystemInfo']['createdDateTime'])),
-				'client_modified': datetime_to_epoch(_ParseDateTime(item['fileSystemInfo']['lastModifiedDateTime']))
-			}
+			'file_system_info': {'client_created': datetime_to_epoch(_ParseDateTime(item['fileSystemInfo']['createdDateTime'])), 'client_modified': datetime_to_epoch(_ParseDateTime(item['fileSystemInfo']['lastModifiedDateTime']))},
 		}
 		if 'photo' in item:
 			rawInfo['photo'] = {}
@@ -403,10 +405,7 @@ class OneDriveFS(FS):
 			rawInfo['hashes'].update(_UpdateDict(item['file']['hashes'], 'quickXorHash', 'quickXorHash'))
 		if 'tags' in item:
 			# doesn't work
-			rawInfo.update({'tags':
-				{
-					'tags': item['tags']['tags']
-				}})
+			rawInfo.update({'tags': {'tags': item['tags']['tags']}})
 		return Info(rawInfo)
 
 	def getinfo(self, path, namespaces=None):
@@ -419,8 +418,9 @@ class OneDriveFS(FS):
 			response.raise_for_status()
 			return self._itemInfo(response.json())
 
-	def setinfo(self, path, info): # noqa: C901
+	def setinfo(self, path, info):  # noqa: C901
 		_log.info(f'setinfo({path}, {info})')
+
 		def to_datetime(value):
 			return epoch_to_datetime(value).replace(tzinfo=None).isoformat() + 'Z'
 
@@ -444,14 +444,14 @@ class OneDriveFS(FS):
 							assert False, "Aren't we guaranteed that this is all there is in the basic namespace?"
 					elif namespace == 'details':
 						if name == 'accessed':
-							pass # not supported by OneDrive
+							pass  # not supported by OneDrive
 						elif name == 'created':
 							# incoming datetimes should be utc timestamps, OneDrive expects naive UTC datetimes
 							if 'fileSystemInfo' not in updatedData:
 								updatedData['fileSystemInfo'] = {}
 							updatedData['fileSystemInfo']['createdDateTime'] = to_datetime(value)
 						elif name == 'metadata_changed':
-							pass # not supported by OneDrive
+							pass  # not supported by OneDrive
 						elif name == 'modified':
 							# incoming datetimes should be utc timestamps, OneDrive expects naive UTC datetimes
 							if 'fileSystemInfo' not in updatedData:
@@ -492,8 +492,7 @@ class OneDriveFS(FS):
 				if response.status_code != codes.not_found:
 					raise DirectoryExists(path)
 
-			response = self.session.post_path(parentDir, '/children',
-				json={'name': basename(path), 'folder': {}})
+			response = self.session.post_path(parentDir, '/children', json={'name': basename(path), 'folder': {}})
 			# Trying to recreate the root directory should be a NOP
 			if response.status_code != codes.conflict or recreate is False or path == '/':
 				# TODO - will need to deal with these errors locally but don't know what they are yet
@@ -561,23 +560,23 @@ class OneDriveFS(FS):
 			if len(childrenData['value']) > 0:
 				raise DirectoryNotEmpty(path)
 
-			itemId = itemData['id'] # let JSON parsing exceptions propagate for now
+			itemId = itemData['id']  # let JSON parsing exceptions propagate for now
 			response = self.session.delete_item(itemId)
-			assert response.status_code == codes.no_content, itemId # this is according to the spec
+			assert response.status_code == codes.no_content, itemId  # this is according to the spec
 
 	# non-essential method - for speeding up walk
 	def scandir(self, path, namespaces=None, page=None):
 		_log.info(f'scandir({path}, {namespaces}, {page})')
 		path = self.validatepath(path)
 		with self._lock:
-			response = self.session.get_path(path) # assumes path is the full path, starting with "/"
+			response = self.session.get_path(path)  # assumes path is the full path, starting with "/"
 			if response.status_code == codes.not_found:
 				raise ResourceNotFound(path=path)
 			if 'folder' not in response.json():
 				_log.debug(f'{response.json()}')
 				raise DirectoryExpected(path=path)
 			result = []
-			nextLink = self.session.path_url(path, '/children') # assumes path is the full path, starting with "/"
+			nextLink = self.session.path_url(path, '/children')  # assumes path is the full path, starting with "/"
 			while nextLink:
 				response = self.session.get(nextLink)
 				if response.status_code == codes.not_found:
@@ -586,10 +585,10 @@ class OneDriveFS(FS):
 				assert '@odata.context' in parsedResult
 				result.extend([self._itemInfo(item) for item in parsedResult['value']])
 				if page is not None and page[1] <= len(result):
-					return result[page[0]: page[1]]
+					return result[page[0] : page[1]]
 				nextLink = parsedResult.get('@odata.nextLink')
 			if page is not None:
-				return result[page[0]: page[1]]
+				return result[page[0] : page[1]]
 			return result
 
 	def move(self, src_path, dst_path, overwrite=False, preserve_time=False):
@@ -667,10 +666,7 @@ class OneDriveFS(FS):
 			parentDirItem = parentDirResponse.json()
 
 			# This just asynchronously starts the copy
-			response = self.session.post_item(driveItem['id'], '/copy?@microsoft.graph.conflictBehavior=replace', json={
-				'parentReference': {'driveId': parentDirItem['parentReference']['driveId'], 'id': parentDirItem['id']},
-				'name': newFilename
-			})
+			response = self.session.post_item(driveItem['id'], '/copy?@microsoft.graph.conflictBehavior=replace', json={'parentReference': {'driveId': parentDirItem['parentReference']['driveId'], 'id': parentDirItem['id']}, 'name': newFilename})
 			response.raise_for_status()
 			assert response.status_code == codes.accepted, 'Response code should be 202 (Accepted)'
 			monitorUri = response.headers['Location']

@@ -6,6 +6,7 @@ from niquests import codes
 
 _log = getLogger(__name__)
 
+
 def throttle():
 	def decorator(func):
 		@wraps(func)
@@ -19,5 +20,7 @@ def throttle():
 				_log.info(f'Sleeping for {retryAfterSeconds} sec after throttling')
 				sleep(retryAfterSeconds)
 			return resp
+
 		return wrapper
+
 	return decorator
