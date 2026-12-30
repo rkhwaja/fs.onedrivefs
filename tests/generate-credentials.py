@@ -10,6 +10,7 @@ from requests_oauthlib import OAuth2Session
 
 from github import UploadSecret
 
+
 class TokenStorageFile:
 	def __init__(self, path):
 		self.path = path
@@ -25,6 +26,7 @@ class TokenStorageFile:
 		except FileNotFoundError:
 			return None
 
+
 def Authorize(clientId, clientSecret, redirectUri, storagePath):
 	authorizationBaseUrl = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize'
 	tokenUrl = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token'
@@ -39,12 +41,13 @@ def Authorize(clientId, clientSecret, redirectUri, storagePath):
 
 	tokenStorage = TokenStorageFile(storagePath)
 
-	environ['OAUTHLIB_RELAX_TOKEN_SCOPE'] = 'some value' # noqa: S105
+	environ['OAUTHLIB_RELAX_TOKEN_SCOPE'] = 'some value'  # noqa: S105
 	token_ = session.fetch_token(tokenUrl, client_secret=clientSecret, authorization_response=redirectResponse, include_client_id=True)
 	tokenStorage.Save(token_)
 	if 'XGITHUB_API_PERSONAL_TOKEN' in environ:
 		UploadSecret(token_)
 	return token_
+
 
 def EscapeForBash(token_):
 	charactersToEscape = '{}"[]: *!+/~^()'
@@ -52,12 +55,8 @@ def EscapeForBash(token_):
 		token_ = token_.replace(character, '\\' + character)
 	return token_
 
+
 if __name__ == '__main__':
 	basicConfig(stream=stdout, level=DEBUG, format='{levelname[0]}|{module}|{lineno}|{message}', style='{')
-	token = Authorize(
-		environ['GRAPH_API_CLIENT_ID'],
-		environ['GRAPH_API_CLIENT_SECRET'],
-		environ['GRAPH_API_REDIRECT_URI'],
-		environ['GRAPH_API_TOKEN_PATH']
-	)
+	token = Authorize(environ['GRAPH_API_CLIENT_ID'], environ['GRAPH_API_CLIENT_SECRET'], environ['GRAPH_API_REDIRECT_URI'], environ['GRAPH_API_TOKEN_PATH'])
 	print(token)

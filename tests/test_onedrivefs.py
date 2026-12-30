@@ -23,6 +23,7 @@ from .github import UploadSecret
 
 _SAFE_TEST_DIR = 'Documents/test-onedrivefs'
 
+
 class TokenStorageReadOnly:
 	def __init__(self, token):
 		self.token = token
@@ -33,6 +34,7 @@ class TokenStorageReadOnly:
 
 	def Load(self):
 		return loads(self.token)
+
 
 class TokenStorageFile:
 	def __init__(self, path):
@@ -48,6 +50,7 @@ class TokenStorageFile:
 				return load(f)
 		except FileNotFoundError:
 			return None
+
 
 class SimpleApp:
 	def __init__(self):
@@ -70,6 +73,7 @@ class SimpleApp:
 		self.notified = True
 		return ''
 
+
 @fixture(scope='class')
 def testserver(request):
 	server = WSGIServer(application=SimpleApp())
@@ -78,19 +82,24 @@ def testserver(request):
 	yield server
 	server.stop()
 
+
 def CredentialsStorage():
 	if 'GRAPH_API_TOKEN_READONLY' in environ:
 		return TokenStorageReadOnly(environ['GRAPH_API_TOKEN_READONLY'])
 	return TokenStorageFile(environ['GRAPH_API_TOKEN_PATH'])
 
-storage = CredentialsStorage() # keep at module level so that it can save and load credentials after refresh
+
+storage = CredentialsStorage()  # keep at module level so that it can save and load credentials after refresh
+
 
 def FullFS():
 	return OneDriveFS(environ['GRAPH_API_CLIENT_ID'], environ['GRAPH_API_CLIENT_SECRET'], storage.Load(), storage.Save)
 
+
 def test_list_root():
 	fs = FullFS()
 	assert fs.listdir('/') == fs.listdir('')
+
 
 def test_opener_format():
 	registry.install(OneDriveFSOpener())
@@ -105,21 +114,23 @@ def test_opener_format():
 	# Without the initial "/" character, it should still be assumed to relative to the root
 	fs = open_fs(f'onedrive://{_SAFE_TEST_DIR}?' + encodedParameters)
 	assert isinstance(fs, SubFS), str(fs)
-	assert fs._sub_dir == f'/{_SAFE_TEST_DIR}' # noqa: SLF001
+	assert fs._sub_dir == f'/{_SAFE_TEST_DIR}'  # noqa: SLF001
 
 	# It should still accept the initial "/" character
 	fs = open_fs(f'onedrive:///{_SAFE_TEST_DIR}?' + encodedParameters)
 	assert isinstance(fs, SubFS), str(fs)
-	assert fs._sub_dir == f'/{_SAFE_TEST_DIR}' # noqa: SLF001
+	assert fs._sub_dir == f'/{_SAFE_TEST_DIR}'  # noqa: SLF001
+
 
 class PyFsCompatLayer:
-    """PyFilesystem2 Python 3.12 compatibility layer.
+	"""PyFilesystem2 Python 3.12 compatibility layer.
 
-    Adds a workaround for PyFilesystem2#568:
-    https://github.com/PyFilesystem/pyfilesystem2/issues/568
-    """
+	Adds a workaround for PyFilesystem2#568:
+	https://github.com/PyFilesystem/pyfilesystem2/issues/568
+	"""
 
-    assertRaisesRegexp = TestCase.assertRaisesRegex
+	assertRaisesRegexp = TestCase.assertRaisesRegex
+
 
 class TestOneDriveFS(FSTestCases, TestCase, PyFsCompatLayer):
 	def make_fs(self):
@@ -273,7 +284,7 @@ class TestOneDriveFS(FSTestCases, TestCase, PyFsCompatLayer):
 		self.fs.download_as_format('sample1.heic', byteStream, 'jpg', width=100, height=100)
 		byteStream.seek(0)
 		data = byteStream.read()
-		assert data.startswith(b'\xFF\xD8\xFF'), data
+		assert data.startswith(b'\xff\xd8\xff'), data
 
 		with raises(ValueError):
 			self.fs.download_as_format('sample1.heic', BytesIO(), 'jpg')

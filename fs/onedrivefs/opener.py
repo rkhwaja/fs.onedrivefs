@@ -8,21 +8,19 @@ from fs.opener import Opener
 
 from .onedrivefs import OneDriveFS
 
+
 def _SaveToken(_):
 	pass
+
 
 class OneDriveFSOpener(Opener):
 	protocols: ClassVar[list[str]] = ['onedrive']
 
-	def open_fs(self, fs_url, parse_result, writeable, create, cwd): # noqa: ARG002
+	def open_fs(self, fs_url, parse_result, writeable, create, cwd):  # noqa: ARG002
 		directory = parse_result.resource
 
 		# this is missing various fields that hopefully aren't necessary
-		token = {
-			'token_type': 'Bearer',
-			'access_token': parse_result.params.get('access_token'),
-			'refresh_token': parse_result.params.get('refresh_token')
-		}
+		token = {'token_type': 'Bearer', 'access_token': parse_result.params.get('access_token'), 'refresh_token': parse_result.params.get('refresh_token')}
 
 		fs = OneDriveFS(
 			clientId=parse_result.params['client_id'],

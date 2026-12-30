@@ -41,6 +41,9 @@ packages = ["fs"]
 
 [tool.poe.tasks]
 audit = "pysentry-rs ."
+check = ["lint", "fmt-check"]
+fmt = "ruff format fs/onedrivefs/ tests/"
+fmt-check = "ruff format --check fs/onedrivefs/ tests/"
 lint = "ruff check fs/onedrivefs/ tests/"
 
 [tool.poe.tasks.test]
@@ -95,7 +98,10 @@ lint.select = ["ALL"]
 
 [tool.ruff.lint.flake8-quotes]
 inline-quotes = "single"
-multiline-quotes = "single"
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "tab"
 
 [dependency-groups]
 dev = [
